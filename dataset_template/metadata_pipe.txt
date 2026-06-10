@@ -1,0 +1,48 @@
+tts_001.wav|satu tambah satu sama dengan dua
+tts_002.wav|satu tambah dua sama dengan tiga
+tts_003.wav|tiga tambah satu sama dengan empat
+tts_004.wav|dua tambah dua sama dengan empat
+tts_005.wav|lima tambah tiga sama dengan delapan
+tts_006.wav|sembilan tambah satu sama dengan sepuluh
+tts_007.wav|lima kurang dua sama dengan tiga
+tts_008.wav|tujuh kurang empat sama dengan tiga
+tts_009.wav|sepuluh kurang lima sama dengan lima
+tts_010.wav|tiga kali dua sama dengan enam
+tts_011.wav|empat kali dua sama dengan delapan
+tts_012.wav|lima kali dua sama dengan sepuluh
+tts_013.wav|delapan bagi dua sama dengan empat
+tts_014.wav|sembilan bagi tiga sama dengan tiga
+tts_015.wav|sepuluh bagi dua sama dengan lima
+tts_016.wav|nol satu dua tiga empat lima enam tujuh delapan sembilan
+tts_017.wav|satu dua tiga
+tts_018.wav|satu dua tiga empat lima
+tts_019.wav|dua empat enam delapan sepuluh
+tts_020.wav|sepuluh sembilan delapan tujuh enam lima
+tts_021.wav|seratus dua puluh tiga
+tts_022.wav|dua ribu dua puluh enam
+tts_023.wav|lima belas dua puluh tiga nol delapan sembilan
+tts_024.wav|satu dua tiga sayang semuanya
+tts_025.wav|satu dua tiga aku sayang semuanya
+tts_026.wav|satu dua tiga halo semuanya
+tts_027.wav|satu dua tiga mulai berhitung
+tts_028.wav|satu dua tiga mari belajar bersama
+tts_029.wav|ini adalah suara saya sendiri
+tts_030.wav|saya sedang membuat aplikasi text to speech
+tts_031.wav|aplikasi ini menggunakan suara kustom
+tts_032.wav|sistem ini dapat mengubah teks menjadi suara
+tts_033.wav|hasil suara akan diputar melalui aplikasi
+tts_034.wav|pengguna dapat memasukkan teks melalui sistem
+tts_035.wav|model akan menghasilkan suara berdasarkan teks
+tts_036.wav|hari ini saya sedang melakukan pengujian dataset
+tts_037.wav|dataset suara harus direkam dengan jelas
+tts_038.wav|rekaman dilakukan di tempat yang sunyi
+tts_039.wav|halo semuanya
+tts_040.wav|selamat datang
+tts_041.wav|terima kasih
+tts_042.wav|pengujian berhasil
+tts_043.wav|suara berhasil dibuat
+tts_044.wav|data berhasil diproses
+tts_045.wav|hasil ditampilkan pada layar
+tts_046.wav|silakan masukkan teks
+tts_047.wav|sistem sedang berjalan
+tts_048.wav|proses telah selesai

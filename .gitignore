@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+outputs/*.wav
+outputs/*.mp3
+.DS_Store
