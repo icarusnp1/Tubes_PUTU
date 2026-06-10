@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-import io
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-from services.stt_service import DUMMY_TRANSCRIPTS, transcribe_audio
+from services.stt_service import (
+    get_stt_model_path,
+    is_stt_model_available,
+    transcribe_audio,
+)
 from services.tts_service import synthesize_speech
 from services.text_normalizer import (
     calculate_simple_expression,
@@ -15,7 +18,7 @@ from services.text_normalizer import (
 )
 
 APP_TITLE = "Aplikasi STT & TTS Kustom"
-APP_SUBTITLE = "Prototype Streamlit dengan STT/TTS placeholder dan normalisasi teks aktif"
+APP_SUBTITLE = "Prototype Streamlit dengan STT lokal hasil training dan TTS placeholder"
 
 DATASET_SENTENCES = [
     "satu tambah satu sama dengan dua",
@@ -82,12 +85,15 @@ def dataframe_to_pipe_metadata(df: pd.DataFrame) -> str:
     return "\n".join(f"{row.file}|{row.text}" for row in df.itertuples(index=False))
 
 
-def get_audio_bytes(recorded_audio, uploaded_audio) -> bytes | None:
+def get_audio_payload(recorded_audio, uploaded_audio) -> tuple[bytes | None, str | None]:
+    """Ambil audio dari microphone atau uploader Streamlit."""
     if recorded_audio is not None:
-        return recorded_audio.getvalue()
+        return recorded_audio.getvalue(), "recorded_audio.wav"
+
     if uploaded_audio is not None:
-        return uploaded_audio.getvalue()
-    return None
+        return uploaded_audio.getvalue(), uploaded_audio.name
+
+    return None, None
 
 
 def render_header() -> None:
@@ -124,22 +130,29 @@ def render_header() -> None:
 
 
 def render_sidebar() -> None:
-    st.sidebar.header("Mode Aplikasi")
-    st.sidebar.success("Saat ini: Demo / Placeholder")
-    st.sidebar.caption(
-        "STT dan TTS belum memakai model AI asli. "
-        "File service sudah dipisahkan agar nanti mudah diganti dengan hasil training."
-    )
+    st.sidebar.header("Status Aplikasi")
+
+    if is_stt_model_available():
+        st.sidebar.success("STT lokal: model ditemukan")
+    else:
+        st.sidebar.error("STT lokal: model belum ditemukan")
+
+    st.sidebar.caption("TTS masih placeholder sampai model TTS hasil training dimasukkan.")
     st.sidebar.divider()
-    st.sidebar.header("File yang nanti diganti")
+
+    st.sidebar.header("Lokasi model STT")
+    st.sidebar.code(str(get_stt_model_path()), language="text")
+
+    st.sidebar.header("File service")
     st.sidebar.code("services/stt_service.py\nservices/tts_service.py", language="text")
-    st.sidebar.header("File yang sudah bisa dipakai")
+
+    st.sidebar.header("Normalizer")
     st.sidebar.code("services/text_normalizer.py", language="text")
 
 
 def render_stt_tab() -> None:
     st.subheader("Speech-to-Text")
-    st.caption("Input suara direkam/diunggah, lalu diproses ke teks. Untuk sekarang hasil STT masih dummy.")
+    st.caption("Input suara direkam/diunggah, lalu diproses memakai model STT lokal hasil training.")
 
     left, right = st.columns([1, 1])
 
@@ -160,32 +173,54 @@ def render_stt_tab() -> None:
             type=["wav", "mp3", "m4a", "webm", "ogg"],
         )
 
-        audio_bytes = get_audio_bytes(recorded_audio, uploaded_audio)
+        audio_bytes, audio_name = get_audio_payload(recorded_audio, uploaded_audio)
         if audio_bytes:
             st.audio(audio_bytes)
 
-        st.markdown("#### 2. Pilih teks dummy")
-        dummy_choice = st.selectbox("Contoh output STT sementara", DUMMY_TRANSCRIPTS)
-        custom_dummy = st.text_input(
-            "Teks dummy manual opsional",
-            placeholder="contoh: satu tambah satu sama dengan dua",
+        st.markdown("#### 2. Proses")
+        st.info(
+            "Pastikan folder model ada di `models/stt_model_testing/` "
+            "atau atur environment variable `STT_MODEL_DIR`."
         )
-
         process_stt = st.button("Proses STT", type="primary", use_container_width=True)
 
     with right:
         st.markdown("#### 3. Hasil")
-        if process_stt:
-            raw_text = transcribe_audio(audio_bytes, custom_dummy or dummy_choice)
-            symbol_text = text_to_symbol(raw_text)
-            calculated = calculate_simple_expression(symbol_text)
 
-            st.session_state["last_stt_text"] = raw_text
-            st.session_state["last_symbol_text"] = symbol_text
-            st.success("STT placeholder berhasil diproses.")
+        if process_stt:
+            if not audio_bytes:
+                st.warning("Silakan rekam atau upload audio terlebih dahulu.")
+                raw_text = st.session_state.get("last_stt_text", "")
+                symbol_text = st.session_state.get("last_symbol_text", "")
+                calculated = calculate_simple_expression(symbol_text)
+            elif not is_stt_model_available():
+                st.error(
+                    "Model STT belum ditemukan. Masukkan file hasil training ke folder "
+                    "`models/stt_model_testing/`."
+                )
+                raw_text = st.session_state.get("last_stt_text", "")
+                symbol_text = st.session_state.get("last_symbol_text", "")
+                calculated = calculate_simple_expression(symbol_text)
+            else:
+                try:
+                    with st.spinner("Memproses audio dengan model STT lokal..."):
+                        raw_text = transcribe_audio(audio_bytes, filename=audio_name)
+
+                    symbol_text = text_to_symbol(raw_text)
+                    calculated = calculate_simple_expression(symbol_text)
+
+                    st.session_state["last_stt_text"] = raw_text
+                    st.session_state["last_symbol_text"] = symbol_text
+                    st.success("STT berhasil diproses.")
+                except Exception as exc:
+                    st.error("Terjadi error saat memproses STT.")
+                    st.exception(exc)
+                    raw_text = st.session_state.get("last_stt_text", "")
+                    symbol_text = st.session_state.get("last_symbol_text", "")
+                    calculated = calculate_simple_expression(symbol_text)
         else:
-            raw_text = st.session_state.get("last_stt_text", "satu tambah satu sama dengan dua")
-            symbol_text = st.session_state.get("last_symbol_text", text_to_symbol(raw_text))
+            raw_text = st.session_state.get("last_stt_text", "")
+            symbol_text = st.session_state.get("last_symbol_text", text_to_symbol(raw_text) if raw_text else "")
             calculated = calculate_simple_expression(symbol_text)
 
         st.text_area("Hasil teks STT", value=raw_text, height=100)
@@ -197,8 +232,8 @@ def render_stt_tab() -> None:
         st.markdown(
             """
             <div class="status-box">
-            <b>Catatan:</b> bagian STT asli nanti masuk ke <code>services/stt_service.py</code>.
-            UI tidak perlu diubah.
+            <b>Catatan:</b> STT sudah diarahkan ke model lokal. Jika hasil kosong/ngawur,
+            cek kualitas audio, sample rate, vocab, dan kecocokan model hasil training.
             </div>
             """,
             unsafe_allow_html=True,
@@ -240,7 +275,7 @@ def render_tts_tab() -> None:
             """
             <div class="status-box">
             <b>Catatan:</b> bagian TTS asli nanti masuk ke <code>services/tts_service.py</code>.
-            Output sekarang hanya nada dummy, bukan suara manusia.
+            Output sekarang masih placeholder, bukan suara manusia.
             </div>
             """,
             unsafe_allow_html=True,
@@ -293,47 +328,49 @@ def render_dataset_tab() -> None:
 
 
 def render_integration_tab() -> None:
-    st.subheader("Panduan Integrasi AI Nanti")
+    st.subheader("Panduan Integrasi AI")
 
     st.markdown(
         """
-        **Bagian yang sudah jadi:**
+        **Bagian yang sudah aktif:**
         - UI Streamlit untuk STT dan TTS.
         - Input audio dari mikrofon/upload.
-        - Audio player untuk output.
+        - STT memakai model lokal HuggingFace dari folder `models/stt_model_testing/`.
         - Normalisasi teks: ucapan ke simbol dan simbol ke ucapan.
         - Template dataset TTS.
 
         **Bagian yang masih placeholder:**
-        - STT asli di `services/stt_service.py`.
         - TTS asli di `services/tts_service.py`.
-        - Audio output masih nada dummy, belum suara sendiri.
+        - Audio output TTS masih placeholder, belum suara sendiri.
         """
     )
 
-    st.markdown("#### Contoh penggantian STT")
+    st.markdown("#### Struktur folder model STT")
     st.code(
-        """def transcribe_audio(audio_bytes, dummy_text=None):
-    # Simpan audio_bytes ke file sementara
-    # Jalankan model Whisper/Wav2Vec2/API STT
-    # Return teks hasil transkripsi
-    return hasil_transkripsi""",
-        language="python",
+        """models/
+└── stt_model_testing/
+    ├── model.safetensors
+    ├── config.json
+    ├── processor_config.json / preprocessor_config.json
+    ├── tokenizer_config.json
+    ├── vocab.json
+    └── added_tokens.json""",
+        language="text",
     )
 
-    st.markdown("#### Contoh penggantian TTS")
+    st.markdown("#### Cara mengganti path model jika perlu")
     st.code(
-        """def synthesize_speech(spoken_text):
-    # Jalankan model TTS hasil training
-    # Baca file output .wav menjadi bytes
-    # Return bytes audio
-    return audio_bytes""",
-        language="python",
+        """# Windows PowerShell
+$env:STT_MODEL_DIR="D:/folder_kamu/stt_model_testing"
+streamlit run app.py
+
+# CMD
+set STT_MODEL_DIR=D:/folder_kamu/stt_model_testing
+streamlit run app.py""",
+        language="powershell",
     )
 
-    st.info(
-        "Kamu tidak perlu mengubah app.py selama fungsi input/output di service tetap sama."
-    )
+    st.info("Selama fungsi di service sama, app.py tidak perlu dibongkar lagi.")
 
 
 def main() -> None:

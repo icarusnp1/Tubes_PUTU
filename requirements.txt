@@ -1,2 +1,7 @@
-streamlit>=1.50.0
-pandas>=2.0.0
+streamlit
+transformers
+torch
+librosa
+soundfile
+numpy
+safetensors
